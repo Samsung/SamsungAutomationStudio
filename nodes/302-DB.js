@@ -132,64 +132,9 @@ module.exports = function(RED) {
 						node.send(msg);
 						client.end()
 					})
-				}else if (node.config.dbType == "oracle") {
-					var oracledb = require('oracledb');
-					var config = {
-						user: node.config.credentials.userId,
-						password: node.config.credentials.userPwd,
-						connectString: node.config.dbIp+":"+node.config.dbPort+"/"+node.config.dbName
-					}
-					oracledb.getConnection(config, (err, conn) =>{
-						if (err) {
-							console.error(err);
-							node.status({ fill: "red", shape: "dot", text: "error" });
-							node.error("failed: " + err.toString(), msg);
-							return;
-						}
-						conn.execute(node.sql, [], function (err, result) {
-							if (err) {
-								console.error(err);
-								node.status({ fill: "red", shape: "dot", text: "error" });
-								node.error("failed: " + err.toString(), msg);
-								conn.release();
-								return;
-							}
-							msg.payload = result;
-							node.status({});
-							node.send(msg);
-							conn.release();
-						});
-					});
-				}else if (node.config.dbType == "mssql") {
-					var mssql = require('mssql');
-					var config = {
-						user: node.config.credentials.userId,
-						password: node.config.credentials.userPwd,
-						server: node.config.dbIp,
-						port: node.config.dbPort,
-						database: node.config.dbName,
-						stream: true
-					};
-					mssql.connect(config, function(err) {
-						var request = new mssql.Request();
-						request.stream = true;
-						request.query(node.query);
-						request.on('row', function(row) {
-							console.error(err);
-							node.status({ fill: "red", shape: "dot", text: "error" });
-							node.error("failed: " + err.toString(), msg);
-						});
-						request.on('error', function(err) {
-							console.error(err);
-							node.status({ fill: "red", shape: "dot", text: "error" });
-							node.error("failed: " + err.toString(), msg);
-						});
-						request.on('done', function(returnValue) {
-							msg.payload = returnValue;
-							node.status({});
-							node.send(msg);
-						});
-					});
+				}else {
+					node.status({ fill: "red", shape: "dot", text: "error" });
+					node.error("failed: Unsupported DB type - " + node.config.dbType, msg);
 				}
 			}
 			catch (e) {

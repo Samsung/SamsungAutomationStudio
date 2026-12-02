@@ -650,8 +650,10 @@ module.exports = function (RED) {
 								if (rule.valueType == 'object') {
 									ruleValue = {};
 									for (let k in rule.value) {
-										const data = rule.value[k];
-										ruleValue[k] = RED.util.evaluateNodeProperty(data.value, rule.type, NODE, msg);
+										if (Object.prototype.hasOwnProperty.call(rule.value, k)) {
+											const data = rule.value[k];
+											ruleValue[k] = RED.util.evaluateNodeProperty(data.value, rule.type, NODE, msg);
+										}
 									}
 								} else {
 									if (rule.argType === 'jsonata') {
@@ -823,13 +825,15 @@ module.exports = function (RED) {
 							var typesObj = JSON.parse(r.argType)
 							var idx = 0
 							for (var argName in typesObj) {
-								var arg = {
-									name: argName,
-									type: typesObj[argName],
-									value: r['col' + (3 + idx)]
+								if (Object.prototype.hasOwnProperty.call(typesObj, argName)) {
+									var arg = {
+										name: argName,
+										type: typesObj[argName],
+										value: r['col' + (3 + idx)]
+									}
+									rule.args.push(arg)
+									idx++
 								}
-								rule.args.push(arg)
-								idx++
 							}
 							node.rules.push(rule)
 						}
