@@ -27,7 +27,7 @@ module.exports = function(RED) {
     var isUtf8 = require('is-utf8');
 
     function rawBodyParser(req, res, next) {
-        if (req.skipRawBodyParser) { next(); } // don't parse this if told to skip
+        if (req.skipRawBodyParser) { return next(); } // don't parse this if told to skip
         if (req._body) { return next(); }
         req.body = "";
         req._body = true;

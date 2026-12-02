@@ -90,6 +90,10 @@ module.exports = function(RED) {
 			node.error("failed: Invalid AWS credentials");
 			return;
 		}
+		if (!/^[a-z]{2}(-[a-z]+)+-\d{1,2}$/.test(node.config.region || "")) {
+			node.error("failed: Invalid AWS region - " + node.config.region);
+			return;
+		}
 		if (node.config.proxyRequired && node.config.proxy){
 			AWS.config.update({
 				httpOptions: { agent: buildProxyAgent(node.config.proxy) }

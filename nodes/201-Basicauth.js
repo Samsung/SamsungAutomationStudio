@@ -13,16 +13,27 @@
  See the License for the specific language governing permissions and
  limitations under the License.
  **/
-function verifyBasicAuth({nodeMsg, rawAuthData, getUser, send, realm, req, res}) {
-    const decodedAuthString = new Buffer(rawAuthData, "base64").toString();
+const crypto = require("crypto");
 
-    const authenticatingUser = decodedAuthString.split(":");
-    const username = authenticatingUser[0];
-    const password = authenticatingUser[1];
+function isSamePassword(input, expected) {
+    if (typeof expected !== "string" || expected === "") {
+        return false;
+    }
+    const inputHash = crypto.createHash("sha256").update(String(input)).digest();
+    const expectedHash = crypto.createHash("sha256").update(String(expected)).digest();
+    return crypto.timingSafeEqual(inputHash, expectedHash);
+}
+
+function verifyBasicAuth({nodeMsg, rawAuthData, getUser, send, realm, req, res}) {
+    const decodedAuthString = Buffer.from(rawAuthData, "base64").toString();
+
+    const separatorIndex = decodedAuthString.indexOf(":");
+    const username = separatorIndex < 0 ? decodedAuthString : decodedAuthString.slice(0, separatorIndex);
+    const password = separatorIndex < 0 ? "" : decodedAuthString.slice(separatorIndex + 1);
 
     try {
         const configuredUser = getUser(username);
-        if (password === configuredUser.password) {
+        if (isSamePassword(password, configuredUser.password)) {
             handleSuccessfulAuth({
                 send,
                 nodeMsg,

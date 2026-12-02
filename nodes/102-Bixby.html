@@ -144,7 +144,8 @@
                 var paramList = $("#node-input-params-container").css('min-height', '150px').css('min-width', '450px').editableList({
                     addItem: function (container, i, param) {
                         var row = $('<div/>').appendTo(container);
-                        $(row).append('<code>input(<input type="text" class="node-input-params-value" style="width:60%!important;" value="' + (param.v ? param.v : "") + '"/>)</code>');
+                        var valueInput = $('<input type="text" class="node-input-params-value" style="width:60%!important;"/>').val(param.v ? param.v : "");
+                        $('<code/>').append('input(', valueInput, ')').appendTo(row);
                         resizeRule(container);
                     },
                     resizeItem: resizeRule,
