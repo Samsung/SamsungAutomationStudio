@@ -25,6 +25,7 @@ module.exports = function (RED) {
 	//process.env.NODE_TLS_REJECT_UNAUTHORIZED = 0;
 
 	const _axios = require('axios');
+	const { HttpsProxyAgent } = require('https-proxy-agent');
 	const axiosConfig = {};
 	if (process.env.https_proxy || process.env.http_proxy) {
 		axiosConfig.httpsAgent = new HttpsProxyAgent(process.env.https_proxy || process.env.http_proxy);
@@ -272,17 +273,15 @@ module.exports = function (RED) {
 						NODE.loggingEditor && debugLog("[error] " + msg);
 						res.status(400)
 						   .send({msg: msg});
+						return;
 					}
 
 					SmartThingsAPI.confirmUrl(data.confirmationUrl)
-						.then(() => res.status(200).json({ targetUrl: confirmationData.confirmationUrl }))
+						.then(() => res.status(200).json({ targetUrl: data.confirmationUrl }))
 						.catch((e) => {
 							NODE.error(`[${req.body.lifecycle}] confirm URL fail : ${e.message}`);
-							if (e.response) {
-								res.status(e.response.status).send(e.response.statusText);
-							} else {
-								res.status(500).send(e.message);
-							}
+							// generic error so internal host/port details aren't reflected back
+							res.status(400).send('CONFIRMATION failed');
 						});
 					break;
 				case "CONFIGURATION":
@@ -446,37 +445,25 @@ module.exports = function (RED) {
 			}
 		};
 
-		function x509headerParse (headerStr) {
-			var result = {};
-
-			['keyId', 'signature', 'headers', 'algorithm'].forEach(k => {
-				if (headerStr.indexOf(k + '=') > -1) {
-					var v = headerStr.substr(headerStr.indexOf(k + '=') + k.length + 2);
-					v = v.substr(0, v.indexOf('"'));
-					result[k] = v;
-				}
-			})
-			return result;
-		}
-
 		var httpMiddleware = function (req, res, next) {
-			// console.log('===========Automation Request header / body ==========')
-			// console.dir(req.headers,{depth:null})
-			// console.dir(req.body,{depth:null})
-
-			var authHeader = x509headerParse(req.headers.authorization);
-			if (['PING', 'CONFIRMATION'].includes(req.body.lifecycle)) {
-				next()
-			} else {
-				SmartThingsAPI.keyValidate(authHeader.keyId)
-					.then((response) => next())
-					.catch(e => {
-						var msg = "Invalid keyId, internal server error";
-						NODE.loggingEditor && debugLog("[error] " + msg + e + e.msg);
-						res.status(500)
-							.send(msg);
-					})
+			// PING only echoes a challenge; everything else must carry a valid signature
+			if (req.body && req.body.lifecycle === 'PING') {
+				return next();
 			}
+
+			// match req.url to the signed request target (Node-RED may rewrite it)
+			if (req.originalUrl) {
+				var queryPos = req.originalUrl.indexOf('?');
+				req.url = queryPos < 0 ? req.originalUrl : req.originalUrl.slice(0, queryPos);
+			}
+
+			SmartThingsAPI.verifyRequest(req)
+				.then(() => next())
+				.catch(e => {
+					NODE.loggingEditor && debugLog("[error] Unauthorized: " + e.message);
+					res.status(401)
+						.send('Unauthorized');
+				});
 		};
 
 		function debugLog (log) {
@@ -493,7 +480,7 @@ module.exports = function (RED) {
 			}
 		}
 
-		RED.httpNode.post(this.url, httpMiddleware, corsHandler, jsonParser, this.lifecycleHandler, this.errorHandler);
+		RED.httpNode.post(this.url, corsHandler, jsonParser, httpMiddleware, this.lifecycleHandler, this.errorHandler);
 		this.on("close", function () {
 			var node = this;
 			RED.httpNode._router.stack.forEach(function (route, i, routes) {

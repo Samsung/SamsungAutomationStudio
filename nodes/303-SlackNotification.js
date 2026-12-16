@@ -1,5 +1,5 @@
 const _axios = require('axios');
-const HttpsProxyAgent = require('https-proxy-agent');
+const { HttpsProxyAgent } = require('https-proxy-agent');
 
 const axiosConfig = {};
 if (process.env.https_proxy || process.env.http_proxy) {
