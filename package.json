@@ -1,6 +1,6 @@
 {
   "name": "node-red-contrib-samsung-automation-studio-nodes",
-  "version": "1.2.4",
+  "version": "1.2.5",
   "description": "Samsung Automation Studio Nodes for Node-RED",
   "keywords": [
     "SmartThings",
@@ -85,12 +85,15 @@
     "body-parser": "^1.20.6",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",
+    "http-signature": "~1.4.0",
+    "https-proxy-agent": "^7.0.6",
     "is-utf8": "^0.2.1",
     "mustache": "^4.0.0",
     "mysql": "~2.18.1",
     "on-headers": "^1.1.0",
     "pg": "^8.11.3",
     "proxy-agent": "^8.0.2",
+    "sshpk": "^1.18.0",
     "when": "3.7.8",
     "xml2js": "^0.6.2"
   },
